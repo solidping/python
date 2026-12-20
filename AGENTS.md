@@ -3,7 +3,7 @@
 Agent instructions for every coding agent. `CLAUDE.md` is a one-line `@AGENTS.md` stub: edit this file.
 
 Official Python SDK for SolidPing (`../solidping`), published to PyPI as `solidping`.
-The design is fixed by fclairamb/solidping#1117 and by the issue of this repo that implements it:
+The design is fixed by solidping/solidping#1117 and by the issue of this repo that implements it:
 read them before changing the public surface.
 
 ## Rules

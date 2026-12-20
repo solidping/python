@@ -3,7 +3,7 @@
 # version in pyproject.toml. Merging that PR tags the version and creates the
 # GitHub release; the `pypi` job then builds the package and publishes it to
 # PyPI with trusted publishing (no token: PyPI trusts this workflow file, in
-# the `pypi` environment, of fclairamb/solidping-python).
+# the `pypi` environment, of solidping/python).
 #
 # Secrets:
 #   CI_PAT   token release-please acts with, so that the release PR gets a CI

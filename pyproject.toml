@@ -18,7 +18,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://www.solidping.io"
-Repository = "https://github.com/fclairamb/solidping-python"
+Repository = "https://github.com/solidping/python"
 
 [dependency-groups]
 dev = [
