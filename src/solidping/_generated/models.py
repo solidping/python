@@ -623,6 +623,7 @@ class AdminUserRow(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "uid",
         "email",
+        "username",
         "name",
         "avatarUrl",
         "superAdmin",
@@ -639,6 +640,7 @@ class AdminUserRow(Model):
 
     uid: str | None = None
     email: str | None = None
+    username: str | None = None
     name: str | None = None
     avatarUrl: str | None = None
     superAdmin: bool | None = None
@@ -9192,7 +9194,13 @@ class UpdatePrivateRegionRequest(Model):
 
 
 class UpdateProfileRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("name", "email", "currentPassword", "preferences")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "name",
+        "email",
+        "currentPassword",
+        "username",
+        "preferences",
+    )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
         "preferences": ("one", "UpdatePreferencesRequest")
     }
@@ -9200,6 +9208,7 @@ class UpdateProfileRequest(Model):
     name: str | None = None
     email: str | None = None
     currentPassword: str | None = None
+    username: str | None = None
     preferences: UpdatePreferencesRequest | None = None
 
 
@@ -9553,7 +9562,7 @@ class UserPreferences(Model):
     _fields: ClassVar[tuple[str, ...]] = ("locale", "timezone", "dashboardWindow", "glanceRows")
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "locale": ("en", "fr", "de", "es", "zh", "ru", "pl", "pt-BR", "pt-PT"),
+        "locale": ("en", "fr", "de", "es", "zh", "ru", "pl", "ja", "ko", "it", "pt-BR", "pt-PT"),
         "dashboardWindow": ("24h", "7d", "30d"),
         "glanceRows": (10, 25, 50, 100),
     }
@@ -9568,6 +9577,7 @@ class UserSummary(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "uid",
         "email",
+        "username",
         "name",
         "avatarUrl",
         "role",
@@ -9585,6 +9595,7 @@ class UserSummary(Model):
 
     uid: str | None = None
     email: str | None = None
+    username: str | None = None
     name: str | None = None
     avatarUrl: str | None = None
     role: str | None = None
