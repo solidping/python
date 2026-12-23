@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import yaml
+
 SCRIPT = Path(__file__).parent.parent / "scripts" / "generate.py"
 
 SPEC = """
@@ -28,7 +30,7 @@ def _generate():
 
 def test_yaml_1_1_booleans_stay_strings():
     generate = _generate()
-    spec = generate.load_spec(SPEC)
+    spec = yaml.load(SPEC, Loader=generate.SpecLoader)
     props = spec["components"]["schemas"]["Trigger"]["properties"]
     assert props["on"]["enum"] == ["on", "off", "yes", "no"]
     assert props["enabled"]["nullable"] is True
