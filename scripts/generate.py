@@ -34,6 +34,24 @@ and run `make generate`.
 
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")
 PRIMITIVES = {"string": "str", "integer": "int", "number": "float", "boolean": "bool"}
+BOOL_TAG = "tag:yaml.org,2002:bool"
+
+
+class SpecLoader(yaml.SafeLoader):
+    """SafeLoader with YAML 1.2 booleans: ``on``, ``off``, ``yes`` and ``no`` stay strings.
+
+    OpenAPI documents are YAML 1.2, while PyYAML follows 1.1 and would turn a property
+    named ``on`` into ``True``.
+    """
+
+
+SpecLoader.yaml_implicit_resolvers = {
+    first: [(tag, regexp) for tag, regexp in resolvers if tag != BOOL_TAG]
+    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+SpecLoader.add_implicit_resolver(
+    BOOL_TAG, re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF")
+)
 
 
 def ident(name: str) -> str:
@@ -256,7 +274,7 @@ def main(argv: list[str]) -> int:
     if len(argv) != 3:
         print(__doc__)
         return 2
-    spec = yaml.safe_load(Path(argv[1]).read_text(encoding="utf-8"))
+    spec = yaml.load(Path(argv[1]).read_text(encoding="utf-8"), Loader=SpecLoader)
     target = Path(argv[2])
     target.mkdir(parents=True, exist_ok=True)
     gen = Generator(spec)
