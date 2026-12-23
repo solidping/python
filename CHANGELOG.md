@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.0](https://github.com/solidping/python/compare/v0.13.0...v0.14.0) (2026-12-23)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.77.0 (was v0.72.0) ([#42](https://github.com/solidping/python/issues/42), [#44](https://github.com/solidping/python/issues/44), [#45](https://github.com/solidping/python/issues/45), [#46](https://github.com/solidping/python/issues/46)) ([1edf011](https://github.com/solidping/python/commit/1edf011a550048d4519fe163332704b8a2203310), [63feaab](https://github.com/solidping/python/commit/63feaabfc6d6a77f06379fa3db4d17c5bec153bd), [fd2c6e2](https://github.com/solidping/python/commit/fd2c6e2c52af150bd8916bbe9b2c65ea1aab178a), [c1de489](https://github.com/solidping/python/commit/c1de489be71efc5ff6ab10686996d4b6f05aab39)):
+  * **knowledge:** write contexts and notes for an organization, a group or a check (`createKnowledge`, `listKnowledge`, `getKnowledge`, `updateKnowledge`, `deleteKnowledge`), browse and restore their versions (`listKnowledgeVersions`, `revertKnowledge`), validate an agent's note (`validateKnowledge`), test a runbook trigger (`knowledgeTriggerMatches`), and read the effective context of a check or an incident (`getCheckContext`, `getIncidentContext`)
+  * **agents:** list, update and revoke the agents of an organization (`listAgents`, `updateAgent`, `revokeAgent`), and manage the tokens of an AI agent integration (`createAgentToken`, `listAgentTokens`, `revokeAgentToken`)
+  * **check discovery:** discovery now belongs to a check: run it on demand (`runCheckDiscovery`), list the checks that have it on (`listDiscoverySources`) and restore a dismissed suggestion (`restoreDiscoveredCheck`)
+  * **sign-in:** passkey step-up (`beginPasskeyStepUp`, `finishPasskeyStepUp`) and confirmation of a mobile app sign-in (`getAppSignIn`, `confirmAppSignIn`, `cancelAppSignIn`)
+  * **server administration:** signing keys (`listSigningKeys`, `rotateSigningKey`, `revokeSigningKey`), live workers (`listSystemWorkers`) and encryption status (`getEncryptionStatus`)
+  * **users:** an account can have a `username`, and Japanese, Korean and Italian join the known locales
+* **api:** the discovery scan operations are gone from the server, so they leave the SDK: `startDiscoveryScan`, `getDiscoveryScan`, `listDiscoveryScans`, `cancelDiscoveryScan`, `listDiscoveryTypes` and their models. Use the check discovery operations above instead ([#42](https://github.com/solidping/python/issues/42), [#45](https://github.com/solidping/python/issues/45)) ([1edf011](https://github.com/solidping/python/commit/1edf011a550048d4519fe163332704b8a2203310), [fd2c6e2](https://github.com/solidping/python/commit/fd2c6e2c52af150bd8916bbe9b2c65ea1aab178a))
+
 ## [0.13.0](https://github.com/fclairamb/solidping-python/compare/v0.12.0...v0.13.0) (2026-12-19)
 
 
