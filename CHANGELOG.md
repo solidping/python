@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.15.0](https://github.com/solidping/python/compare/v0.14.0...v0.15.0) (2026-12-24)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.78.0 (was v0.77.0) ([#47](https://github.com/solidping/python/issues/47)) ([1f8f685](https://github.com/solidping/python/commit/1f8f68552c6897310db01f9dce0b27666ab248c1)):
+  * **checks:** list the checks that failed lately, with their last failed runs and the related incident, whether or not one opened (`listRecentFailures`)
+  * **Telegram:** find the chats a bot recently heard from, instead of looking up the chat ID by hand (`findTelegramChats`), and a refused `telegram-bot` channel test now says why in `code` (`TELEGRAM_CHAT_NOT_FOUND`, `TELEGRAM_BOT_BLOCKED`, `TELEGRAM_UNAUTHORIZED`...)
+  * **users:** Ukrainian (`uk`) joins the known locales
+
 ## [0.14.0](https://github.com/solidping/python/compare/v0.13.0...v0.14.0) (2026-12-23)
 
 
