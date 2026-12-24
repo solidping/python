@@ -1097,7 +1097,17 @@ class ChannelTestResult(Model):
         "missingSetting",
     )
     # Values known at generation time; any other is accepted.
-    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"code": ("INTEGRATION_MISCONFIGURED",)}
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "code": (
+            "INTEGRATION_MISCONFIGURED",
+            "TELEGRAM_CHAT_IS_BOT",
+            "TELEGRAM_CHAT_NOT_FOUND",
+            "TELEGRAM_BOT_BLOCKED",
+            "TELEGRAM_UNAUTHORIZED",
+            "TELEGRAM_RATE_LIMITED",
+            "TELEGRAM_UNREACHABLE",
+        )
+    }
 
     success: bool | None = None
     statusCode: int | None = None
@@ -6980,6 +6990,93 @@ class PublishIncidentRequest(Model):
     severity: str | None = None
 
 
+class RecentFailuresCheck(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "checkUid",
+        "checkName",
+        "checkSlug",
+        "checkType",
+        "checkStatus",
+        "checkEnabled",
+        "failureCount",
+        "incident",
+        "failures",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "incident": ("one", "RecentFailuresCheckIncident"),
+        "failures": ("list", "RecentFailuresRun"),
+    }
+
+    checkUid: str | None = None
+    checkName: str | None = None
+    checkSlug: str | None = None
+    checkType: str | None = None
+    checkStatus: str | None = None
+    checkEnabled: bool | None = None
+    failureCount: int | None = None
+    incident: RecentFailuresCheckIncident | None = None
+    failures: list[RecentFailuresRun] | None = None
+
+
+class RecentFailuresCheckIncident(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "number", "state")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"state": ("active", "resolved")}
+
+    uid: str | None = None
+    number: int | None = None
+    state: str | None = None
+
+
+class RecentFailuresIncident(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "number", "state")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"state": ("active", "resolved")}
+
+    uid: str | None = None
+    number: int | None = None
+    state: str | None = None
+
+
+class RecentFailuresResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data", "total", "window")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "data": ("list", "RecentFailuresCheck"),
+        "window": ("one", "RecentFailuresResponseWindow"),
+    }
+
+    data: list[RecentFailuresCheck] | None = None
+    total: int | None = None
+    window: RecentFailuresResponseWindow | None = None
+
+
+class RecentFailuresResponseWindow(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("periodStartAfter", "hours")
+
+    periodStartAfter: str | None = None
+    hours: int | None = None
+
+
+class RecentFailuresRun(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "periodStart",
+        "status",
+        "failureReason",
+        "region",
+        "durationMs",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"status": ("down", "timeout", "error")}
+
+    uid: str | None = None
+    periodStart: str | None = None
+    status: str | None = None
+    failureReason: str | None = None
+    region: str | None = None
+    durationMs: float | None = None
+
+
 class RecentUpdatesSettings(Model):
     """Recent updates timeline of a status page (including its "Show older updates" control). Replaced as a whole on update; null resets it."""
 
@@ -9562,7 +9659,21 @@ class UserPreferences(Model):
     _fields: ClassVar[tuple[str, ...]] = ("locale", "timezone", "dashboardWindow", "glanceRows")
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "locale": ("en", "fr", "de", "es", "zh", "ru", "pl", "ja", "ko", "it", "pt-BR", "pt-PT"),
+        "locale": (
+            "en",
+            "fr",
+            "de",
+            "es",
+            "zh",
+            "ru",
+            "pl",
+            "ja",
+            "ko",
+            "it",
+            "uk",
+            "pt-BR",
+            "pt-PT",
+        ),
         "dashboardWindow": ("24h", "7d", "30d"),
         "glanceRows": (10, 25, 50, 100),
     }

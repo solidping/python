@@ -1098,6 +1098,16 @@ OPERATIONS: dict[str, Operation] = {
         response_model=None,
         item_model=None,
     ),
+    "findTelegramChats": Operation(
+        operation_id="findTelegramChats",
+        method="POST",
+        path="/api/v1/orgs/{org}/integrations/telegram-bot/find-chats",
+        path_params=("org",),
+        query_params=(),
+        request_model=None,
+        response_model=None,
+        item_model=None,
+    ),
     "finishPasskeyStepUp": Operation(
         operation_id="finishPasskeyStepUp",
         method="POST",
@@ -2632,6 +2642,16 @@ OPERATIONS: dict[str, Operation] = {
         request_model=None,
         response_model=None,
         item_model="PrivateRegion",
+    ),
+    "listRecentFailures": Operation(
+        operation_id="listRecentFailures",
+        method="GET",
+        path="/api/v1/orgs/{org}/checks/recent-failures",
+        path_params=("org",),
+        query_params=("q", "status", "type", "checkGroupUid", "labels", "limit"),
+        request_model=None,
+        response_model="RecentFailuresResponse",
+        item_model="RecentFailuresCheck",
     ),
     "listRegions": Operation(
         operation_id="listRegions",
