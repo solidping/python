@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.0](https://github.com/solidping/python/compare/v0.15.0...v0.16.0) (2026-12-26)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.78.1 (was v0.78.0) ([#49](https://github.com/solidping/python/issues/49)) ([26d5963](https://github.com/solidping/python/commit/26d596324524a88d42c31727c96a7cab3a714d2f)):
+  * **sign-up:** send the confirmation email of a pending sign-up again (`resendConfirmation`)
+  * **sign-in:** two error codes join the known ones: `EMAIL_NOT_CONFIRMED`, when the sign-up still waits for its email confirmation, and `LOCAL_LOGIN_DISABLED`, when password login is switched off on the server
+
 ## [0.15.0](https://github.com/solidping/python/compare/v0.14.0...v0.15.0) (2026-12-24)
 
 
