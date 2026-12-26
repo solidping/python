@@ -3163,6 +3163,16 @@ OPERATIONS: dict[str, Operation] = {
         response_model="MessageResponse",
         item_model=None,
     ),
+    "resendConfirmation": Operation(
+        operation_id="resendConfirmation",
+        method="POST",
+        path="/api/v1/auth/resend-confirmation",
+        path_params=(),
+        query_params=(),
+        request_model="ResendConfirmationRequest",
+        response_model="MessageResponse",
+        item_model=None,
+    ),
     "resendSupportMessage": Operation(
         operation_id="resendSupportMessage",
         method="POST",

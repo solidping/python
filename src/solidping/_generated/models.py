@@ -3628,6 +3628,8 @@ class Error(Model):
             "INVALID_TOKEN",
             "INVALID_ORG",
             "INVALID_CREDENTIALS",
+            "EMAIL_NOT_CONFIRMED",
+            "LOCAL_LOGIN_DISABLED",
             "CHECK_HAS_ACTIVE_INCIDENTS",
             "INVITE_LOGIN_REQUIRED",
             "INVITE_EMAIL_MISMATCH",
@@ -7302,6 +7304,12 @@ class ReportScheduleListResponse(Model):
 
 
 class RequestPasswordResetRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("email",)
+
+    email: str | None = None
+
+
+class ResendConfirmationRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("email",)
 
     email: str | None = None
