@@ -21,7 +21,7 @@
     ".": {
       "package-name": "solidping",
       "initial-version": "0.1.0",
-      "exclude-paths": ["Makefile", "openapi"]
+      "exclude-paths": ["openapi"]
     }
   },
   "bump-minor-pre-major": true
