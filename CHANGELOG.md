@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/solidping/python/compare/v0.16.0...v0.17.0) (2026-12-29)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.79.1 (was v0.78.1) ([#52](https://github.com/solidping/python/issues/52)) ([935e555](https://github.com/solidping/python/commit/935e555d831a0461b1f8af704bc9cd4a428a0cf0)):
+  * **checks:** the `reputation` check type joins the known ones, and a check can detect that it answers much slower than usual, with no threshold to choose (`slowAuto`, with the usual response times in `slowBaseline`). The server turns it on for new checks, unless `slowThresholdMs` is sent
+  * **bulk changes:** add or remove integrations (`integrations`) and add a parent dependency (`dependsOn`) on several checks at once (`bulkUpdateChecks`)
+  * **private locations:** run a check on one chosen agent (`agentUid`, also a filter of the check list), move the checks of an agent to another one (`moveAgentChecks`), and see the networks an agent may reach (`lanAccess`) and when and why it started (`startedAt`, `startReason`)
+  * **incidents:** a check can alert without a listed incident (`quietIncidents`). These incidents are left out of the incident list unless it is called with `quiet=include` or `quiet=only`
+  * **maintenance:** a one-time window can stay open, without `endAt`, until it is ended by hand (`endMaintenanceWindow`)
+
 ## [0.16.0](https://github.com/solidping/python/compare/v0.15.0...v0.16.0) (2026-12-26)
 
 
