@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/solidping/python/compare/v0.17.0...v0.18.0) (2026-12-29)
+
+
+### Features
+
+* **api:** support SolidPing v0.80.0 (was v0.79.1). Its API is the same, so the generated code does not change: the SDK is now tested against that version. On a v0.80.0 server, a JSONPath assertion of an HTTP or MQTT check can compare a number with the time of the check (`$nowMs - 2h`, or `$now` for Unix seconds), requested by [@matheusfenolio](https://github.com/matheusfenolio) ([#54](https://github.com/solidping/python/issues/54)) ([659c37b](https://github.com/solidping/python/commit/659c37b9adc8f6b88dff4c76f6abdca2759c4881))
+
 ## [0.17.0](https://github.com/solidping/python/compare/v0.16.0...v0.17.0) (2026-12-29)
 
 
