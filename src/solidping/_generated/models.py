@@ -662,6 +662,42 @@ class AdminUsersListResponse(Model):
     total: int | None = None
 
 
+class AgentCheckRef(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "slug", "name")
+
+    uid: str | None = None
+    slug: str | None = None
+    name: str | None = None
+
+
+class AgentDescription(Model):
+    """What the agent says it is. Null for an agent that predates it."""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "device",
+        "software",
+        "checkTypes",
+        "capabilities",
+        "relay",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"relay": ("one", "AgentDescriptionRelay")}
+
+    device: str | None = None
+    software: str | None = None
+    checkTypes: list[str] | None = None
+    capabilities: list[str] | None = None
+    relay: AgentDescriptionRelay | None = None
+
+
+class AgentDescriptionRelay(Model):
+    """What it connects to for the checks of a server. The list is edited on the agent itself, never through this API."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("allow", "maxStreams")
+
+    allow: list[str] | None = None
+    maxStreams: int | None = None
+
+
 class AgentToken(Model):
     _fields: ClassVar[tuple[str, ...]] = ("uid", "name", "createdAt", "lastActiveAt")
 
@@ -983,8 +1019,15 @@ class BulkCheckChanges(Model):
         "regionPool",
         "confirmationPeriodSeconds",
         "recoveryPeriodSeconds",
+        "agentUid",
         "sample",
+        "integrations",
+        "dependsOn",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "integrations": ("one", "BulkCheckChangesIntegrations"),
+        "dependsOn": ("one", "BulkCheckChangesDependsOn"),
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"placement": ("pinned", "auto")}
 
@@ -998,7 +1041,31 @@ class BulkCheckChanges(Model):
     regionPool: list[str] | None = None
     confirmationPeriodSeconds: int | None = None
     recoveryPeriodSeconds: int | None = None
+    agentUid: str | None = None
     sample: bool | None = None
+    integrations: BulkCheckChangesIntegrations | None = None
+    dependsOn: BulkCheckChangesDependsOn | None = None
+
+
+class BulkCheckChangesDependsOn(Model):
+    """One parent check to add to every listed check. Not a field of the single-check PATCH (one check uses `/checks/{checkUid}/dependencies`). Relative: the other parents of each check are untouched. A check that already depends on this parent is `skipped` as `unchanged`, whatever the kind and the description of that dependency. The parent itself, a check that would close a cycle and a template are `skipped` as `rejected`, the first two with a `code`. It cannot be combined with any other change."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("parentCheckUid", "kind", "description")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"kind": ("hard", "soft")}
+
+    parentCheckUid: str | None = None
+    kind: str | None = None
+    description: str | None = None
+
+
+class BulkCheckChangesIntegrations(Model):
+    """Notification integrations to add to and remove from every listed check. Not a field of the single-check PATCH (one check uses `/checks/{checkUid}/integrations`). Relative: the other integrations of each check, and the per-check settings of one already there, are untouched. A check that needs no change is `skipped` as `unchanged`. At least one UID, at most 100 in total, none in both lists; `add` takes only integrations that can notify (a disabled one is allowed). It cannot be combined with any other change."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("add", "remove")
+
+    add: list[str] | None = None
+    remove: list[str] | None = None
 
 
 class BulkCreateStatusPageResourcesRequest(Model):
@@ -1154,6 +1221,8 @@ class Check(Model):
         "reminderIntervalSeconds",
         "tracerouteOnFailure",
         "failQuorum",
+        "agentUid",
+        "agent",
         "effectiveFailQuorum",
         "regionalIssue",
         "discovery",
@@ -1163,7 +1232,10 @@ class Check(Model):
         "degradedSlow",
         "degradedSlowWindow",
         "slowThresholdMs",
+        "slowAuto",
+        "slowBaseline",
         "degradedEnabled",
+        "quietIncidents",
         "inverted",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
@@ -1182,8 +1254,10 @@ class Check(Model):
         "regionFreshness": ("list", "RegionFreshness"),
         "lastResult": ("one", "LastResult"),
         "lastStatusChange": ("one", "CheckLastStatusChange"),
+        "agent": ("one", "CheckAgent"),
         "regionalIssue": ("one", "RegionalIssue"),
         "discovery": ("one", "CheckDiscovery"),
+        "slowBaseline": ("list", "SlowBaselineRegion"),
         "flapState": ("one", "CheckFlapState"),
         "scheduling": ("one", "CheckScheduling"),
     }
@@ -1242,6 +1316,7 @@ class Check(Model):
             "sleep",
             "lan-scan",
             "pterodactyl",
+            "reputation",
         ),
         "placement": ("pinned", "auto"),
         "status": (
@@ -1292,6 +1367,8 @@ class Check(Model):
     reminderIntervalSeconds: int | None = None
     tracerouteOnFailure: str | None = None
     failQuorum: Any | None = None
+    agentUid: str | None = None
+    agent: CheckAgent | None = None
     effectiveFailQuorum: int | None = None
     regionalIssue: RegionalIssue | None = None
     discovery: CheckDiscovery | None = None
@@ -1301,7 +1378,10 @@ class Check(Model):
     degradedSlow: int | None = None
     degradedSlowWindow: int | None = None
     slowThresholdMs: int | None = None
+    slowAuto: bool | None = None
+    slowBaseline: list[SlowBaselineRegion] | None = None
     degradedEnabled: bool | None = None
+    quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
@@ -1311,6 +1391,20 @@ class Check(Model):
     createdAt: str | None = None
     updatedAt: str | None = None
     scheduling: CheckScheduling | None = None
+
+
+class CheckAgent(Model):
+    """The agent a check runs on, read-only."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "name", "status")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "status": ("online", "offline", "revoked", "deleted")
+    }
+
+    uid: str | None = None
+    name: str | None = None
+    status: str | None = None
 
 
 class CheckAvailabilityBucketsResponse(Model):
@@ -1669,6 +1763,8 @@ class CheckListItem(Model):
         "reminderIntervalSeconds",
         "tracerouteOnFailure",
         "failQuorum",
+        "agentUid",
+        "agent",
         "effectiveFailQuorum",
         "regionalIssue",
         "discovery",
@@ -1678,7 +1774,10 @@ class CheckListItem(Model):
         "degradedSlow",
         "degradedSlowWindow",
         "slowThresholdMs",
+        "slowAuto",
+        "slowBaseline",
         "degradedEnabled",
+        "quietIncidents",
         "inverted",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
@@ -1697,8 +1796,10 @@ class CheckListItem(Model):
         "regionFreshness": ("list", "RegionFreshness"),
         "lastResult": ("one", "LastResultListItem"),
         "lastStatusChange": ("one", "CheckListItemLastStatusChange"),
+        "agent": ("one", "CheckAgent"),
         "regionalIssue": ("one", "RegionalIssue"),
         "discovery": ("one", "CheckDiscovery"),
+        "slowBaseline": ("list", "SlowBaselineRegion"),
         "flapState": ("one", "CheckListItemFlapState"),
         "scheduling": ("one", "CheckScheduling"),
     }
@@ -1757,6 +1858,7 @@ class CheckListItem(Model):
             "sleep",
             "lan-scan",
             "pterodactyl",
+            "reputation",
         ),
         "placement": ("pinned", "auto"),
         "status": (
@@ -1807,6 +1909,8 @@ class CheckListItem(Model):
     reminderIntervalSeconds: int | None = None
     tracerouteOnFailure: str | None = None
     failQuorum: Any | None = None
+    agentUid: str | None = None
+    agent: CheckAgent | None = None
     effectiveFailQuorum: int | None = None
     regionalIssue: RegionalIssue | None = None
     discovery: CheckDiscovery | None = None
@@ -1816,7 +1920,10 @@ class CheckListItem(Model):
     degradedSlow: int | None = None
     degradedSlowWindow: int | None = None
     slowThresholdMs: int | None = None
+    slowAuto: bool | None = None
+    slowBaseline: list[SlowBaselineRegion] | None = None
     degradedEnabled: bool | None = None
+    quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
@@ -1995,10 +2102,12 @@ class CheckTypeInfo(Model):
         "minPeriodSeconds",
         "maxPeriodSeconds",
         "defaultPeriodSeconds",
+        "defaultConfirmationPeriodSeconds",
         "supportsTunnel",
         "supportsDiscovery",
         "defaultGoneAfter",
         "supportsAutoCreate",
+        "autoCreateFromLabels",
         "supportsIpVersion",
         "supportsLocalSocket",
         "localSocketOnServer",
@@ -2016,10 +2125,12 @@ class CheckTypeInfo(Model):
     minPeriodSeconds: int | None = None
     maxPeriodSeconds: int | None = None
     defaultPeriodSeconds: int | None = None
+    defaultConfirmationPeriodSeconds: int | None = None
     supportsTunnel: bool | None = None
     supportsDiscovery: bool | None = None
     defaultGoneAfter: int | None = None
     supportsAutoCreate: bool | None = None
+    autoCreateFromLabels: bool | None = None
     supportsIpVersion: bool | None = None
     supportsLocalSocket: bool | None = None
     localSocketOnServer: bool | None = None
@@ -2119,6 +2230,7 @@ class CheckVersionSnapshot(Model):
         "regionCount",
         "regionPool",
         "failQuorum",
+        "agentUid",
         "enabled",
         "period",
         "labels",
@@ -2137,6 +2249,7 @@ class CheckVersionSnapshot(Model):
     regionCount: int | None = None
     regionPool: list[str] | None = None
     failQuorum: str | None = None
+    agentUid: str | None = None
     enabled: bool | None = None
     period: str | None = None
     labels: dict[str, str] | None = None
@@ -2318,6 +2431,7 @@ class CreateCheckFromTemplateRequest(Model):
         "reminderIntervalSeconds",
         "tracerouteOnFailure",
         "failQuorum",
+        "agentUid",
         "name",
         "slug",
         "description",
@@ -2339,7 +2453,9 @@ class CreateCheckFromTemplateRequest(Model):
         "degradedSlow",
         "degradedSlowWindow",
         "slowThresholdMs",
+        "slowAuto",
         "degradedEnabled",
+        "quietIncidents",
         "inverted",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
@@ -2404,6 +2520,7 @@ class CreateCheckFromTemplateRequest(Model):
             "sleep",
             "lan-scan",
             "pterodactyl",
+            "reputation",
         ),
         "placement": ("pinned", "auto"),
     }
@@ -2411,6 +2528,7 @@ class CreateCheckFromTemplateRequest(Model):
     reminderIntervalSeconds: int | None = None
     tracerouteOnFailure: str | None = None
     failQuorum: Any | None = None
+    agentUid: str | None = None
     name: str | None = None
     slug: str | None = None
     description: str | None = None
@@ -2432,7 +2550,9 @@ class CreateCheckFromTemplateRequest(Model):
     degradedSlow: int | None = None
     degradedSlowWindow: int | None = None
     slowThresholdMs: int | None = None
+    slowAuto: bool | None = None
     degradedEnabled: bool | None = None
+    quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
@@ -2465,6 +2585,7 @@ class CreateCheckRequest(Model):
         "reminderIntervalSeconds",
         "tracerouteOnFailure",
         "failQuorum",
+        "agentUid",
         "name",
         "slug",
         "description",
@@ -2486,7 +2607,9 @@ class CreateCheckRequest(Model):
         "degradedSlow",
         "degradedSlowWindow",
         "slowThresholdMs",
+        "slowAuto",
         "degradedEnabled",
+        "quietIncidents",
         "inverted",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
@@ -2547,6 +2670,7 @@ class CreateCheckRequest(Model):
             "sleep",
             "lan-scan",
             "pterodactyl",
+            "reputation",
         ),
         "placement": ("pinned", "auto"),
     }
@@ -2554,6 +2678,7 @@ class CreateCheckRequest(Model):
     reminderIntervalSeconds: int | None = None
     tracerouteOnFailure: str | None = None
     failQuorum: Any | None = None
+    agentUid: str | None = None
     name: str | None = None
     slug: str | None = None
     description: str | None = None
@@ -2575,7 +2700,9 @@ class CreateCheckRequest(Model):
     degradedSlow: int | None = None
     degradedSlowWindow: int | None = None
     slowThresholdMs: int | None = None
+    slowAuto: bool | None = None
     degradedEnabled: bool | None = None
+    quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
@@ -4403,6 +4530,7 @@ class IncidentDetail(Model):
         "acknowledgedByActor",
         "failureCount",
         "flapLevel",
+        "quiet",
         "title",
         "titleI18n",
         "description",
@@ -4446,6 +4574,7 @@ class IncidentDetail(Model):
     acknowledgedByActor: IncidentDetailAcknowledgedByActor | None = None
     failureCount: int | None = None
     flapLevel: int | None = None
+    quiet: bool | None = None
     title: str | None = None
     titleI18n: LocalizedText | None = None
     description: str | None = None
@@ -6304,7 +6433,11 @@ class OrgAgent(Model):
         "region",
         "fingerprint",
         "status",
+        "dedicatedChecks",
         "version",
+        "startedAt",
+        "startReason",
+        "lanAccess",
         "versionPinned",
         "versionSupported",
         "outdated",
@@ -6314,13 +6447,22 @@ class OrgAgent(Model):
         "enrolledAt",
         "revokedAt",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"lanAccess": ("one", "OrgAgentLanAccess")}
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "startReason": ("power-on", "restart", "update", "crash", "watchdog", "brownout", "unknown")
+    }
 
     uid: str | None = None
     name: str | None = None
     region: str | None = None
     fingerprint: str | None = None
     status: str | None = None
+    dedicatedChecks: int | None = None
     version: str | None = None
+    startedAt: str | None = None
+    startReason: str | None = None
+    lanAccess: OrgAgentLanAccess | None = None
     versionPinned: bool | None = None
     versionSupported: bool | None = None
     outdated: bool | None = None
@@ -6329,6 +6471,17 @@ class OrgAgent(Model):
     lastSeenAt: str | None = None
     enrolledAt: str | None = None
     revokedAt: str | None = None
+
+
+class OrgAgentLanAccess(Model):
+    """What the checks of this agent may reach. It is set on the agent (`SP_AGENT_ALLOWED_NETWORKS`) and only reported here. Null when the agent did not report it (an older agent)."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("mode", "networks")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"mode": ("all", "list", "default-all")}
+
+    mode: str | None = None
+    networks: list[str] | None = None
 
 
 class OrgDefaultRegions(Model):
@@ -6638,12 +6791,14 @@ class PrivateRegion(Model):
         "agentCount",
         "onlineAgentCount",
         "state",
+        "localChecks",
         "livenessMonitor",
         "livenessMonitorOff",
         "capabilities",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
-        "livenessMonitor": ("one", "PrivateRegionLivenessMonitor")
+        "localChecks": ("list", "AgentCheckRef"),
+        "livenessMonitor": ("one", "PrivateRegionLivenessMonitor"),
     }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
@@ -6657,6 +6812,7 @@ class PrivateRegion(Model):
     agentCount: int | None = None
     onlineAgentCount: int | None = None
     state: str | None = None
+    localChecks: list[AgentCheckRef] | None = None
     livenessMonitor: PrivateRegionLivenessMonitor | None = None
     livenessMonitorOff: bool | None = None
     capabilities: dict[str, str] | None = None
@@ -7109,8 +7265,12 @@ class Region(Model):
         "capabilities",
         "status",
         "offlineSince",
+        "agents",
     )
-    _nested: ClassVar[dict[str, tuple[str, str]]] = {"capabilities": ("one", "RegionCapabilities")}
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "capabilities": ("one", "RegionCapabilities"),
+        "agents": ("list", "RegionAgents"),
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"status": ("online", "offline")}
 
@@ -7121,6 +7281,15 @@ class Region(Model):
     capabilities: RegionCapabilities | None = None
     status: str | None = None
     offlineSince: str | None = None
+    agents: list[RegionAgents] | None = None
+
+
+class RegionAgents(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "name", "online")
+
+    uid: str | None = None
+    name: str | None = None
+    online: bool | None = None
 
 
 class RegionCapabilities(Model):
@@ -7941,6 +8110,17 @@ class SigningKeysResponseKeys(Model):
     verifyUntil: str | None = None
 
 
+class SlowBaselineRegion(Model):
+    """The usual response time of a check in one region."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("region", "usualMs", "limitMs", "samples")
+
+    region: str | None = None
+    usualMs: int | None = None
+    limitMs: int | None = None
+    samples: int | None = None
+
+
 class StatusCounts(Model):
     """Tallies the page's resources per overallStatus category."""
 
@@ -8642,14 +8822,27 @@ class SystemWorker(Model):
         "minVersion",
         "lastSeenAt",
         "online",
+        "startedAt",
+        "startReason",
+        "description",
         "agentUid",
         "runtime",
         "selfUpdated",
         "system",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"description": ("one", "AgentDescription")}
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
-        "kind": ("builtin", "system-agent", "org-agent")
+        "kind": ("builtin", "system-agent", "org-agent"),
+        "startReason": (
+            "power-on",
+            "restart",
+            "update",
+            "crash",
+            "watchdog",
+            "brownout",
+            "unknown",
+        ),
     }
 
     uid: str | None = None
@@ -8666,6 +8859,9 @@ class SystemWorker(Model):
     minVersion: str | None = None
     lastSeenAt: str | None = None
     online: bool | None = None
+    startedAt: str | None = None
+    startReason: str | None = None
+    description: AgentDescription | None = None
     agentUid: str | None = None
     runtime: str | None = None
     selfUpdated: bool | None = None
@@ -9068,6 +9264,7 @@ class UpdateCheckRequest(Model):
         "reminderIntervalSeconds",
         "tracerouteOnFailure",
         "failQuorum",
+        "agentUid",
         "name",
         "slug",
         "description",
@@ -9090,7 +9287,9 @@ class UpdateCheckRequest(Model):
         "degradedSlow",
         "degradedSlowWindow",
         "slowThresholdMs",
+        "slowAuto",
         "degradedEnabled",
+        "quietIncidents",
         "inverted",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
@@ -9104,6 +9303,7 @@ class UpdateCheckRequest(Model):
     reminderIntervalSeconds: int | None = None
     tracerouteOnFailure: str | None = None
     failQuorum: Any | None = None
+    agentUid: str | None = None
     name: str | None = None
     slug: str | None = None
     description: str | None = None
@@ -9126,7 +9326,9 @@ class UpdateCheckRequest(Model):
     degradedSlow: int | None = None
     degradedSlowWindow: int | None = None
     slowThresholdMs: int | None = None
+    slowAuto: bool | None = None
     degradedEnabled: bool | None = None
+    quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
@@ -9542,9 +9744,11 @@ class UpdateTeamRequest(Model):
 class UpsertCheckRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "reminderIntervalSeconds",
+        "quietIncidents",
         "inverted",
         "tracerouteOnFailure",
         "failQuorum",
+        "agentUid",
         "name",
         "description",
         "type",
@@ -9616,14 +9820,17 @@ class UpsertCheckRequest(Model):
             "sleep",
             "lan-scan",
             "pterodactyl",
+            "reputation",
         ),
         "placement": ("pinned", "auto"),
     }
 
     reminderIntervalSeconds: int | None = None
+    quietIncidents: bool | None = None
     inverted: bool | None = None
     tracerouteOnFailure: str | None = None
     failQuorum: Any | None = None
+    agentUid: str | None = None
     name: str | None = None
     description: str | None = None
     type: str | None = None
@@ -9735,6 +9942,7 @@ class ValidateCheckRequest(Model):
         "regionCount",
         "regionPool",
         "failQuorum",
+        "agentUid",
         "period",
         "enabled",
         "excludeCheckUid",
@@ -9752,6 +9960,7 @@ class ValidateCheckRequest(Model):
     regionCount: int | None = None
     regionPool: list[str] | None = None
     failQuorum: Any | None = None
+    agentUid: str | None = None
     period: str | None = None
     enabled: bool | None = None
     excludeCheckUid: str | None = None
