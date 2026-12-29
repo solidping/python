@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/solidping/python/compare/v0.16.0...v0.17.0) (2026-12-29)
+
+
+### Features
+
+* **api:** update dependency solidping/solidping to v0.79.1 ([#52](https://github.com/solidping/python/issues/52)) ([935e555](https://github.com/solidping/python/commit/935e555d831a0461b1f8af704bc9cd4a428a0cf0))
+
 ## [0.16.0](https://github.com/solidping/python/compare/v0.15.0...v0.16.0) (2026-12-26)
 
 
