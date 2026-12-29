@@ -44,6 +44,8 @@ read them before changing the public surface.
   committed output differs.
 - `make test-server`: start the server image in test mode in Docker on port 4000 (`TEST_PORT` to
   change it); `make test-server-stop` removes it.
+- `make wait-image`: wait until that image is published (CI runs it first: a Renovate bump PR opens
+  about 15 minutes before the image exists).
 - `make test`: `pytest` against it (`SOLIDPING_TEST_URL`, default `http://localhost:4000`). Without
   a server the tests that need one are skipped; CI sets `SOLIDPING_TEST_REQUIRED=1` so that they
   fail instead. The test-mode server seeds the org `test` and the user `test@test.com`
