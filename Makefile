@@ -1,12 +1,12 @@
 # renovate: datasource=github-releases depName=solidping/solidping
-SOLIDPING_VERSION = v0.78.1
+SOLIDPING_VERSION = v0.79.1
 
 # The container image tag has no leading "v".
 SOLIDPING_IMAGE = ghcr.io/solidping/solidping:$(patsubst v%,%,$(SOLIDPING_VERSION))
 SPEC_URL = https://raw.githubusercontent.com/solidping/solidping/$(SOLIDPING_VERSION)/server/internal/app/openapi/openapi.yaml
 TEST_PORT ?= 4000
 
-.PHONY: generate lint test test-server test-server-stop
+.PHONY: generate lint test test-server test-server-stop wait-image
 
 # Download the OpenAPI spec at SOLIDPING_VERSION and regenerate src/solidping/_generated/.
 generate:
@@ -18,6 +18,15 @@ generate:
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
+
+# Wait until the server image of SOLIDPING_VERSION is published, WAIT_IMAGE_MINUTES at most: it
+# comes out some 15 minutes after the GitHub release that Renovate reacts to.
+WAIT_IMAGE_MINUTES ?= 40
+wait-image:
+	for i in $$(seq $(WAIT_IMAGE_MINUTES)); do \
+		docker manifest inspect $(SOLIDPING_IMAGE) >/dev/null && exit 0; \
+		echo "$(SOLIDPING_IMAGE) is not available yet ($$i/$(WAIT_IMAGE_MINUTES))"; sleep 60; done; \
+		exit 1
 
 # Start the server image of SOLIDPING_VERSION in test mode (seeds org "test", user test@test.com
 # with password "test") and wait until it is healthy.
