@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.19.0](https://github.com/solidping/python/compare/v0.18.0...v0.19.0) (2027-01-01)
+
+
+### Features
+
+* **api:** regenerate the SDK from SolidPing v0.81.0 (was v0.80.0) ([#57](https://github.com/solidping/python/issues/57)) ([6ca59b1](https://github.com/solidping/python/commit/6ca59b1d15ec8b07a44aa8f5b9872b84551410e0)):
+  * **single sign-on:** give an organization its own identity provider: prepare it as a draft, test it, then put it in use (`createIdentityProvider`, `saveIdentityProviderDraft`, `startIdentityProviderTest`, `activateIdentityProvider`), and see and settle the sign-ins it refused (`listIdentityProviderRefusals`, `resolveIdentityProviderRefusal`). The same operations exist for the provider of the whole server (`createIdentityProviderOfServer`...), except settling a refusal. An organization can also require single sign-on (`requiredSsoProviders` in `updateOrgSettings`): other sessions then get `SSO_REQUIRED`, and API tokens already issued keep working
+  * **mail domains:** prove that an organization owns a mail domain, and see the accounts that use it (`addOrgDomain`, `checkOrgDomain`, `listOrgDomains`, `updateOrgDomain`, `listOrgDomainAccounts`)
+  * **SCIM:** let an identity provider manage members and teams (`getScimConnection`, `createScimToken`, `revokeScimToken`, `deleteScimConnection`). A team managed this way has `managedByScim`, and can give its members a `role`
+  * **sign-in:** prove a two-factor code on the current session (`stepUp2FA`), finish registering a passkey (`finishPasskeyRegistration`), and find where an address signs in (`lookupSsoProvider`). `confirm2FA` now returns an `accessToken` to use from then on, and `confirmRegistration` takes the `password` chosen at sign-up, which a v0.81.0 server asks for outside the browser that signed up
+  * **checks and results:** a result says which private location agent ran it (`agent`), and `listOrgResults` can keep only the results of some agents (`agentUid`, along with `checkUid`). A check type says whether a script can judge its result (`supportsResultScript`)
+  * **agents:** see since when two live processes share the identity of an agent (`identitySharedSince`)
+  * **users:** Dutch (`nl`) joins the known locales
+
 ## [0.18.0](https://github.com/solidping/python/compare/v0.17.0...v0.18.0) (2026-12-29)
 
 
