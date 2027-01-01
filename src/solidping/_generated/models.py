@@ -337,6 +337,12 @@ class AddNotificationContactRequest(Model):
     label: str | None = None
 
 
+class AddOrgDomainRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("domain",)
+
+    domain: str | None = None
+
+
 class AdminEntitlementsDetail(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "limits",
@@ -904,15 +910,17 @@ class AuditStreamStatusLastError(Model):
 
 
 class AuthProvider(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("name", "type")
+    _fields: ClassVar[tuple[str, ...]] = ("name", "type", "loginUrl")
 
     name: str | None = None
     type: str | None = None
+    loginUrl: str | None = None
 
 
 class AuthProvidersResponse(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "data",
+        "ssoLookup",
         "registrationEnabled",
         "passkeysEnabled",
         "localLogin",
@@ -920,6 +928,7 @@ class AuthProvidersResponse(Model):
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "AuthProvider")}
 
     data: list[AuthProvider] | None = None
+    ssoLookup: bool | None = None
     registrationEnabled: bool | None = None
     passkeysEnabled: bool | None = None
     localLogin: bool | None = None
@@ -2109,6 +2118,7 @@ class CheckTypeInfo(Model):
         "supportsAutoCreate",
         "autoCreateFromLabels",
         "supportsIpVersion",
+        "supportsResultScript",
         "supportsLocalSocket",
         "localSocketOnServer",
         "excludedFromTally",
@@ -2132,6 +2142,7 @@ class CheckTypeInfo(Model):
     supportsAutoCreate: bool | None = None
     autoCreateFromLabels: bool | None = None
     supportsIpVersion: bool | None = None
+    supportsResultScript: bool | None = None
     supportsLocalSocket: bool | None = None
     localSocketOnServer: bool | None = None
     excludedFromTally: bool | None = None
@@ -2303,15 +2314,18 @@ class Confirm2FARequest(Model):
 
 
 class Confirm2FAResponse(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("recoveryCodes",)
+    _fields: ClassVar[tuple[str, ...]] = ("recoveryCodes", "accessToken", "expiresIn")
 
     recoveryCodes: list[str] | None = None
+    accessToken: str | None = None
+    expiresIn: int | None = None
 
 
 class ConfirmRegistrationRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("token",)
+    _fields: ClassVar[tuple[str, ...]] = ("token", "password")
 
     token: str | None = None
+    password: str | None = None
 
 
 class CostDistribution(Model):
@@ -2735,6 +2749,12 @@ class CreateEscalationPolicyRequest(Model):
     steps: list[EscalationStepInput] | None = None
 
 
+class CreateIdentityProviderRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name",)
+
+    name: str | None = None
+
+
 class CreateIncidentPublicationRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "translations",
@@ -2910,6 +2930,13 @@ class CreateSLORequest(Model):
     timezone: str | None = None
     excludeMaintenance: bool | None = None
     enabled: bool | None = None
+
+
+class CreateScimTokenRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "expiresAt")
+
+    name: str | None = None
+    expiresAt: str | None = None
 
 
 class CreateSeverityRequest(Model):
@@ -3096,6 +3123,24 @@ class CreateTokenResponse(Model):
     name: str | None = None
     createdAt: str | None = None
     expiresAt: str | None = None
+
+
+class CreatedScimToken(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "name",
+        "createdAt",
+        "expiresAt",
+        "lastUsedAt",
+        "token",
+    )
+
+    uid: str | None = None
+    name: str | None = None
+    createdAt: str | None = None
+    expiresAt: str | None = None
+    lastUsedAt: str | None = None
+    token: str | None = None
 
 
 class CursorPagination(Model):
@@ -3733,8 +3778,11 @@ class EntitlementsUsage(Model):
 
 
 class Error(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("title", "code", "detail", "fields")
-    _nested: ClassVar[dict[str, tuple[str, str]]] = {"fields": ("list", "ValidationErrorField")}
+    _fields: ClassVar[tuple[str, ...]] = ("title", "code", "detail", "provider", "fields")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "provider": ("one", "ErrorProvider"),
+        "fields": ("list", "ValidationErrorField"),
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "code": (
@@ -3756,18 +3804,34 @@ class Error(Model):
             "INVALID_ORG",
             "INVALID_CREDENTIALS",
             "EMAIL_NOT_CONFIRMED",
+            "REGISTRATION_PASSWORD_REQUIRED",
             "LOCAL_LOGIN_DISABLED",
             "CHECK_HAS_ACTIVE_INCIDENTS",
             "INVITE_LOGIN_REQUIRED",
             "INVITE_EMAIL_MISMATCH",
             "EVIDENCE_TOKEN_FORBIDDEN",
+            "SSO_REQUIRED",
+            "SSO_REQUIRED_FOR_ACTOR",
+            "SSO_SIGN_IN_REQUIRED",
+            "ACCOUNT_MANAGED",
+            "DOMAIN_MANAGED",
+            "SSO_SESSION_LIMITED",
         )
     }
 
     title: str | None = None
     code: str | None = None
     detail: str | None = None
+    provider: ErrorProvider | None = None
     fields: list[ValidationErrorField] | None = None
+
+
+class ErrorProvider(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "type", "loginUrl")
+
+    name: str | None = None
+    type: str | None = None
+    loginUrl: str | None = None
 
 
 class EscalationPolicy(Model):
@@ -3781,6 +3845,7 @@ class EscalationPolicy(Model):
         "stepCount",
         "usageCheckCount",
         "usageGroupCount",
+        "isDefault",
         "createdAt",
         "updatedAt",
     )
@@ -3795,6 +3860,7 @@ class EscalationPolicy(Model):
     stepCount: int | None = None
     usageCheckCount: int | None = None
     usageGroupCount: int | None = None
+    isDefault: bool | None = None
     createdAt: str | None = None
     updatedAt: str | None = None
 
@@ -4318,6 +4384,7 @@ class GetOrgResultResponse(Model):
         "durationP95Ms",
         "durationP50Ms",
         "region",
+        "agent",
         "checkSlug",
         "checkName",
         "metrics",
@@ -4329,7 +4396,10 @@ class GetOrgResultResponse(Model):
         "previousUid",
         "nextUid",
     )
-    _nested: ClassVar[dict[str, tuple[str, str]]] = {"fallback": ("one", "ResultFallbackInfo")}
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "agent": ("one", "GetOrgResultResponseAgent"),
+        "fallback": ("one", "ResultFallbackInfo"),
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "status": (
@@ -4357,6 +4427,7 @@ class GetOrgResultResponse(Model):
     durationP95Ms: float | None = None
     durationP50Ms: float | None = None
     region: str | None = None
+    agent: GetOrgResultResponseAgent | None = None
     checkSlug: str | None = None
     checkName: str | None = None
     metrics: dict[str, Any] | None = None
@@ -4367,6 +4438,15 @@ class GetOrgResultResponse(Model):
     fallback: ResultFallbackInfo | None = None
     previousUid: str | None = None
     nextUid: str | None = None
+
+
+class GetOrgResultResponseAgent(Model):
+    """The private location agent that ran the result (with=agent, and always on the detail). Only on raw rows of a private region run by an agent of the organization; absent otherwise. The name is the agent's current one."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "name")
+
+    uid: str | None = None
+    name: str | None = None
 
 
 class HandoffExchangeRequest(Model):
@@ -4431,6 +4511,174 @@ class HealthResponseNode(Model):
 
     role: str | None = None
     region: str | None = None
+
+
+class IdentityProvider(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "name",
+        "active",
+        "settings",
+        "draft",
+        "environment",
+        "joinRole",
+        "joinMode",
+        "providerTwoFactor",
+        "redirectUri",
+        "loginUri",
+        "linkedAccounts",
+        "createdAt",
+        "updatedAt",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "settings": ("one", "IdentityProviderSettings"),
+        "draft": ("one", "IdentityProviderDraft"),
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "joinRole": ("user", "viewer"),
+        "joinMode": ("auto", "approval"),
+    }
+
+    uid: str | None = None
+    name: str | None = None
+    active: bool | None = None
+    settings: IdentityProviderSettings | None = None
+    draft: IdentityProviderDraft | None = None
+    environment: list[str] | None = None
+    joinRole: str | None = None
+    joinMode: str | None = None
+    providerTwoFactor: bool | None = None
+    redirectUri: str | None = None
+    loginUri: str | None = None
+    linkedAccounts: int | None = None
+    createdAt: str | None = None
+    updatedAt: str | None = None
+
+
+class IdentityProviderDraft(Model):
+    """What is being prepared. Absent when nothing is."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("settings", "newSecret", "testedAt")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "settings": ("one", "IdentityProviderSettings")
+    }
+
+    settings: IdentityProviderSettings | None = None
+    newSecret: bool | None = None
+    testedAt: str | None = None
+
+
+class IdentityProviderDraftRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("settings", "clientSecret")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "settings": ("one", "IdentityProviderSettings")
+    }
+
+    settings: IdentityProviderSettings | None = None
+    clientSecret: str | None = None
+
+
+class IdentityProviderRefusal(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "reference",
+        "reason",
+        "email",
+        "detail",
+        "createdAt",
+    )
+
+    uid: str | None = None
+    reference: str | None = None
+    reason: str | None = None
+    email: str | None = None
+    detail: str | None = None
+    createdAt: str | None = None
+
+
+class IdentityProviderRefusalListResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data",)
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "IdentityProviderRefusal")}
+
+    data: list[IdentityProviderRefusal] | None = None
+
+
+class IdentityProviderSettings(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "preset",
+        "issuer",
+        "clientId",
+        "scopes",
+        "emailClaim",
+        "nameClaim",
+        "secretExpiresOn",
+        "avatarClaim",
+        "groupsClaim",
+        "superAdminGroups",
+        "orgAdminGroups",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "preset": ("okta", "entra", "google", "keycloak", "other")
+    }
+
+    preset: str | None = None
+    issuer: str | None = None
+    clientId: str | None = None
+    scopes: str | None = None
+    emailClaim: str | None = None
+    nameClaim: str | None = None
+    secretExpiresOn: str | None = None
+    avatarClaim: str | None = None
+    groupsClaim: str | None = None
+    superAdminGroups: str | None = None
+    orgAdminGroups: str | None = None
+
+
+class IdentityProviderTest(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "status",
+        "draft",
+        "reason",
+        "detail",
+        "email",
+        "name",
+        "account",
+        "cleaned",
+        "membership",
+        "role",
+        "roles",
+        "claims",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "status": ("pending", "passed", "failed"),
+        "account": ("create", "link", "open", "confirm"),
+        "membership": ("member", "joins", "request"),
+    }
+
+    uid: str | None = None
+    status: str | None = None
+    draft: bool | None = None
+    reason: str | None = None
+    detail: str | None = None
+    email: str | None = None
+    name: str | None = None
+    account: str | None = None
+    cleaned: bool | None = None
+    membership: str | None = None
+    role: str | None = None
+    roles: list[str] | None = None
+    claims: dict[str, Any] | None = None
+
+
+class IdentityProviderTestStart(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "url")
+
+    uid: str | None = None
+    url: str | None = None
 
 
 class IncidentAckRequest(Model):
@@ -4773,7 +5021,10 @@ class IntegrationIdentitySyncResponse(Model):
 
 
 class InviteInfoResponse(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("orgName", "orgSlug", "role", "email")
+    _fields: ClassVar[tuple[str, ...]] = ("orgName", "orgSlug", "role", "email", "provider")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "provider": ("one", "InviteInfoResponseProvider")
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"role": ("admin", "user", "viewer")}
 
@@ -4781,6 +5032,15 @@ class InviteInfoResponse(Model):
     orgSlug: str | None = None
     role: str | None = None
     email: str | None = None
+    provider: InviteInfoResponseProvider | None = None
+
+
+class InviteInfoResponseProvider(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "type", "loginUrl")
+
+    name: str | None = None
+    type: str | None = None
+    loginUrl: str | None = None
 
 
 class InviteListItem(Model):
@@ -6446,6 +6706,7 @@ class OrgAgent(Model):
         "lastSeenAt",
         "enrolledAt",
         "revokedAt",
+        "identitySharedSince",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"lanAccess": ("one", "OrgAgentLanAccess")}
     # Values known at generation time; any other is accepted.
@@ -6471,6 +6732,7 @@ class OrgAgent(Model):
     lastSeenAt: str | None = None
     enrolledAt: str | None = None
     revokedAt: str | None = None
+    identitySharedSince: str | None = None
 
 
 class OrgAgentLanAccess(Model):
@@ -6509,6 +6771,83 @@ class OrgDependencyGraphResponseData(Model):
 
     nodes: list[DependencyGraphNode] | None = None
     edges: list[DependencyGraphEdge] | None = None
+
+
+class OrgDomain(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "domain",
+        "status",
+        "record",
+        "verifiedAt",
+        "lastCheckedAt",
+        "lastCheckResult",
+        "lostAt",
+        "foundValues",
+        "managedAt",
+        "createdAt",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"record": ("one", "OrgDomainRecord")}
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "status": ("pending", "verified", "failing"),
+        "lastCheckResult": ("found", "missing", "mismatch", "error"),
+    }
+
+    uid: str | None = None
+    domain: str | None = None
+    status: str | None = None
+    record: OrgDomainRecord | None = None
+    verifiedAt: str | None = None
+    lastCheckedAt: str | None = None
+    lastCheckResult: str | None = None
+    lostAt: str | None = None
+    foundValues: list[str] | None = None
+    managedAt: str | None = None
+    createdAt: str | None = None
+
+
+class OrgDomainAccounts(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data", "others", "ownersWithSsoFallback")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "OrgDomainAccountsData")}
+
+    data: list[OrgDomainAccountsData] | None = None
+    others: int | None = None
+    ownersWithSsoFallback: int | None = None
+
+
+class OrgDomainAccountsData(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("userUid", "email", "name", "role", "signedInAt")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "role": ("owner", "admin", "user", "viewer")
+    }
+
+    userUid: str | None = None
+    email: str | None = None
+    name: str | None = None
+    role: str | None = None
+    signedInAt: str | None = None
+
+
+class OrgDomainListResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("data",)
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "OrgDomain")}
+
+    data: list[OrgDomain] | None = None
+
+
+class OrgDomainRecord(Model):
+    """The DNS record that proves the domain."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("type", "name", "host", "value")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"type": ("TXT",)}
+
+    type: str | None = None
+    name: str | None = None
+    host: str | None = None
+    value: str | None = None
 
 
 class OrgLogoResponse(Model):
@@ -6605,6 +6944,7 @@ class OrgResult(Model):
         "durationP95Ms",
         "durationP50Ms",
         "region",
+        "agent",
         "checkSlug",
         "checkName",
         "metrics",
@@ -6613,6 +6953,7 @@ class OrgResult(Model):
         "availabilityPct",
         "archived",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"agent": ("one", "OrgResultAgent")}
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "status": (
@@ -6640,6 +6981,7 @@ class OrgResult(Model):
     durationP95Ms: float | None = None
     durationP50Ms: float | None = None
     region: str | None = None
+    agent: OrgResultAgent | None = None
     checkSlug: str | None = None
     checkName: str | None = None
     metrics: dict[str, Any] | None = None
@@ -6647,6 +6989,15 @@ class OrgResult(Model):
     failureReason: str | None = None
     availabilityPct: float | None = None
     archived: bool | None = None
+
+
+class OrgResultAgent(Model):
+    """The private location agent that ran the result (with=agent, and always on the detail). Only on raw rows of a private region run by an agent of the organization; absent otherwise. The name is the agent's current one."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "name")
+
+    uid: str | None = None
+    name: str | None = None
 
 
 class OrgResultListResponse(Model):
@@ -6675,11 +7026,17 @@ class OrgSettingsResponse(Model):
         "requireTwoFactor",
         "requireTwoFactorEnforcedByServer",
         "membersWithoutTwoFactor",
+        "requiredSsoProviders",
+        "availableSsoProviders",
+        "ownersWithSsoFallback",
         "auditRetentionDays",
         "auditRetentionSource",
         "auditRetentionDefaultDays",
         "auditRetentionMaxDays",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "availableSsoProviders": ("list", "AuthProvider")
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "auditRetentionSource": ("organization", "server")
@@ -6696,6 +7053,9 @@ class OrgSettingsResponse(Model):
     requireTwoFactor: bool | None = None
     requireTwoFactorEnforcedByServer: bool | None = None
     membersWithoutTwoFactor: int | None = None
+    requiredSsoProviders: list[str] | None = None
+    availableSsoProviders: list[AuthProvider] | None = None
+    ownersWithSsoFallback: int | None = None
     auditRetentionDays: int | None = None
     auditRetentionSource: str | None = None
     auditRetentionDefaultDays: int | None = None
@@ -6730,10 +7090,38 @@ class OrganizationSummary(Model):
     name: str | None = None
 
 
+class Passkey(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "uid",
+        "name",
+        "aaguidLabel",
+        "transports",
+        "backupState",
+        "createdAt",
+        "lastUsedAt",
+    )
+
+    uid: str | None = None
+    name: str | None = None
+    aaguidLabel: str | None = None
+    transports: list[str] | None = None
+    backupState: bool | None = None
+    createdAt: str | None = None
+    lastUsedAt: str | None = None
+
+
 class PasskeyRegisterBeginRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("currentPassword",)
 
     currentPassword: str | None = None
+
+
+class PasskeyRegisterFinishRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("session", "credential", "name")
+
+    session: str | None = None
+    credential: dict[str, Any] | None = None
+    name: str | None = None
 
 
 class PastIncidentsSettings(Model):
@@ -7511,6 +7899,16 @@ class ResetPasswordRequest(Model):
     password: str | None = None
 
 
+class ResolveIdentityProviderRefusalRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("decision",)
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "decision": ("same_person", "new_person")
+    }
+
+    decision: str | None = None
+
+
 class ResourceSelector(Model):
     """Membership rule of an aggregate status page component (issue #1273). Exactly one of `labels` (every non-internal check carrying ALL these exact key=value labels) or `checkUids` (checks picked by hand, UIDs or slugs on input, stored as UIDs). Membership is materialized by the server when checks or the page change, never computed while rendering. Above 200 matches, the first 200 by name are members. A check can feed any number of aggregates while staying in one group. Unknown keys are a VALIDATION_ERROR. AUTHENTICATED responses only."""
 
@@ -7947,6 +8345,102 @@ class SchedulingReviewSpreadMoves(Model):
     delta: int | None = None
 
 
+class ScimConnection(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "available",
+        "enabled",
+        "baseUrl",
+        "createdAt",
+        "users",
+        "groups",
+        "tokens",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"tokens": ("list", "ScimToken")}
+
+    available: bool | None = None
+    enabled: bool | None = None
+    baseUrl: str | None = None
+    createdAt: str | None = None
+    users: int | None = None
+    groups: int | None = None
+    tokens: list[ScimToken] | None = None
+
+
+class ScimToken(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "name", "createdAt", "expiresAt", "lastUsedAt")
+
+    uid: str | None = None
+    name: str | None = None
+    createdAt: str | None = None
+    expiresAt: str | None = None
+    lastUsedAt: str | None = None
+
+
+class SecondFactorRefusal(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "title",
+        "code",
+        "detail",
+        "provider",
+        "fields",
+        "orgSlug",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "provider": ("one", "SecondFactorRefusalProvider"),
+        "fields": ("list", "ValidationErrorField"),
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "code": (
+            "INTERNAL_ERROR",
+            "VALIDATION_ERROR",
+            "NOT_FOUND",
+            "UNAUTHORIZED",
+            "FORBIDDEN",
+            "CONFLICT",
+            "TEMPLATE_CANNOT_RUN",
+            "TEMPLATE_HAS_LINKED_CHECKS",
+            "TEMPLATE_SHARING_DISABLED",
+            "ORGANIZATION_NOT_FOUND",
+            "USER_NOT_FOUND",
+            "CHECK_NOT_FOUND",
+            "TOKEN_NOT_FOUND",
+            "NO_TOKEN",
+            "INVALID_TOKEN",
+            "INVALID_ORG",
+            "INVALID_CREDENTIALS",
+            "EMAIL_NOT_CONFIRMED",
+            "REGISTRATION_PASSWORD_REQUIRED",
+            "LOCAL_LOGIN_DISABLED",
+            "CHECK_HAS_ACTIVE_INCIDENTS",
+            "INVITE_LOGIN_REQUIRED",
+            "INVITE_EMAIL_MISMATCH",
+            "EVIDENCE_TOKEN_FORBIDDEN",
+            "SSO_REQUIRED",
+            "SSO_REQUIRED_FOR_ACTOR",
+            "SSO_SIGN_IN_REQUIRED",
+            "ACCOUNT_MANAGED",
+            "DOMAIN_MANAGED",
+            "SSO_SESSION_LIMITED",
+        )
+    }
+
+    title: str | None = None
+    code: str | None = None
+    detail: str | None = None
+    provider: SecondFactorRefusalProvider | None = None
+    fields: list[ValidationErrorField] | None = None
+    orgSlug: str | None = None
+
+
+class SecondFactorRefusalProvider(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "type", "loginUrl")
+
+    name: str | None = None
+    type: str | None = None
+    loginUrl: str | None = None
+
+
 class SetCheckChannelsRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("connectionUids",)
 
@@ -8119,6 +8613,78 @@ class SlowBaselineRegion(Model):
     usualMs: int | None = None
     limitMs: int | None = None
     samples: int | None = None
+
+
+class SsoLinkConfirmation(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "accessToken",
+        "refreshToken",
+        "expiresIn",
+        "user",
+        "organization",
+        "organizations",
+        "loginAction",
+        "requires2Fa",
+        "tempToken",
+        "returnTo",
+        "membershipPending",
+        "roleChanges",
+        "continueUrl",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "user": ("one", "UserSummary"),
+        "organization": ("one", "OrganizationSummary"),
+        "organizations": ("list", "OrganizationMemberSummary"),
+    }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "loginAction": ("", "orgRedirect", "orgChoice", "noOrg")
+    }
+
+    accessToken: str | None = None
+    refreshToken: str | None = None
+    expiresIn: int | None = None
+    user: UserSummary | None = None
+    organization: OrganizationSummary | None = None
+    organizations: list[OrganizationMemberSummary] | None = None
+    loginAction: str | None = None
+    requires2Fa: bool | None = None
+    tempToken: str | None = None
+    returnTo: str | None = None
+    membershipPending: str | None = None
+    roleChanges: list[str] | None = None
+    continueUrl: str | None = None
+
+
+class SsoLinkResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("organization", "provider", "email")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "organization": ("one", "SsoLinkResponseOrganization")
+    }
+
+    organization: SsoLinkResponseOrganization | None = None
+    provider: str | None = None
+    email: str | None = None
+
+
+class SsoLinkResponseOrganization(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("slug", "name")
+
+    slug: str | None = None
+    name: str | None = None
+
+
+class SsoLookupRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("email",)
+
+    email: str | None = None
+
+
+class SsoLookupResponse(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("name", "loginUrl")
+
+    name: str | None = None
+    loginUrl: str | None = None
 
 
 class StatusCounts(Model):
@@ -8876,6 +9442,8 @@ class Team(Model):
         "slug",
         "name",
         "description",
+        "managedByScim",
+        "role",
         "members",
         "links",
         "createdAt",
@@ -8885,11 +9453,15 @@ class Team(Model):
         "members": ("list", "TeamMember"),
         "links": ("list", "TeamLink"),
     }
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"role": ("viewer", "user", "admin")}
 
     uid: str | None = None
     slug: str | None = None
     name: str | None = None
     description: str | None = None
+    managedByScim: bool | None = None
+    role: str | None = None
     members: list[TeamMember] | None = None
     links: list[TeamLink] | None = None
     createdAt: str | None = None
@@ -9360,6 +9932,27 @@ class UpdateEscalationPolicyRequest(Model):
     steps: list[EscalationStepInput] | None = None
 
 
+class UpdateIdentityProviderRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "name",
+        "secretExpiresOn",
+        "joinRole",
+        "joinMode",
+        "providerTwoFactor",
+    )
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "joinRole": ("user", "viewer"),
+        "joinMode": ("auto", "approval"),
+    }
+
+    name: str | None = None
+    secretExpiresOn: str | None = None
+    joinRole: str | None = None
+    joinMode: str | None = None
+    providerTwoFactor: bool | None = None
+
+
 class UpdateIncidentPublicationRequest(Model):
     """PATCH semantics. ANY field present stamps human_touched_at, which stops the auto-resolve pipeline from closing the incident behind the operator's back."""
 
@@ -9448,6 +10041,12 @@ class UpdateOncallScheduleRequest(Model):
     userUids: list[str] | None = None
 
 
+class UpdateOrgDomainRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("managed",)
+
+    managed: bool | None = None
+
+
 class UpdateOrgProfileRequest(Model):
     """All fields are optional. An omitted field is left untouched; `logoUrl` additionally accepts an explicit null (or empty string) meaning "clear the logo"."""
 
@@ -9468,6 +10067,7 @@ class UpdateOrgSettingsRequest(Model):
         "reminderIntervalSeconds",
         "statusPageAllowedEmbedOrigins",
         "requireTwoFactor",
+        "requiredSsoProviders",
         "auditRetentionDays",
     )
 
@@ -9479,6 +10079,7 @@ class UpdateOrgSettingsRequest(Model):
     reminderIntervalSeconds: int | None = None
     statusPageAllowedEmbedOrigins: list[str] | None = None
     requireTwoFactor: bool | None = None
+    requiredSsoProviders: list[str] | None = None
     auditRetentionDays: int | None = None
 
 
@@ -9734,11 +10335,14 @@ class UpdateSupportThreadRequest(Model):
 
 
 class UpdateTeamRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "description")
+    _fields: ClassVar[tuple[str, ...]] = ("name", "slug", "description", "role")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"role": ("", "viewer", "user", "admin")}
 
     name: str | None = None
     slug: str | None = None
     description: str | None = None
+    role: str | None = None
 
 
 class UpsertCheckRequest(Model):
@@ -9886,6 +10490,7 @@ class UserPreferences(Model):
             "ko",
             "it",
             "uk",
+            "nl",
             "pt-BR",
             "pt-PT",
         ),
@@ -9911,9 +10516,17 @@ class UserSummary(Model):
         "mustChangeEmail",
         "twoFactorEnrollmentRequired",
         "twoFactorStepUpRequired",
+        "ssoRequired",
+        "managedBy",
+        "limitedTo",
         "preferences",
     )
-    _nested: ClassVar[dict[str, tuple[str, str]]] = {"preferences": ("one", "UserPreferences")}
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "ssoRequired": ("list", "AuthProvider"),
+        "managedBy": ("one", "UserSummaryManagedBy"),
+        "limitedTo": ("one", "UserSummaryLimitedTo"),
+        "preferences": ("one", "UserPreferences"),
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "role": ("owner", "admin", "user", "viewer")
@@ -9929,7 +10542,31 @@ class UserSummary(Model):
     mustChangeEmail: bool | None = None
     twoFactorEnrollmentRequired: bool | None = None
     twoFactorStepUpRequired: bool | None = None
+    ssoRequired: list[AuthProvider] | None = None
+    managedBy: UserSummaryManagedBy | None = None
+    limitedTo: UserSummaryLimitedTo | None = None
     preferences: UserPreferences | None = None
+
+
+class UserSummaryLimitedTo(Model):
+    """The only organization that this session opens. The identity provider of an organization signed in an account outside its domains: the other organizations and the settings of the account answer 403 with code `SSO_SESSION_LIMITED` until the person signs in another way. Omitted for a session that opens the whole account. Since v0.81."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("slug", "organization", "provider")
+
+    slug: str | None = None
+    organization: str | None = None
+    provider: str | None = None
+
+
+class UserSummaryManagedBy(Model):
+    """The organization that manages the accounts of this mail domain. The account signs in with its identity provider, and can neither change its address nor create an organization. Omitted when nobody manages the account. Since v0.81."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("domain", "organization", "provider", "refused")
+
+    domain: str | None = None
+    organization: str | None = None
+    provider: str | None = None
+    refused: bool | None = None
 
 
 class ValidateCheckRequest(Model):
