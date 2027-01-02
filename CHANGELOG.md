@@ -5,7 +5,12 @@
 
 ### Features
 
-* **api:** update dependency solidping/solidping to v0.82.0 ([#59](https://github.com/solidping/python/issues/59)) ([c7b723e](https://github.com/solidping/python/commit/c7b723edb90a0fa0aabb709295f9c29fc3f3a2a9))
+* **api:** regenerate the SDK from SolidPing v0.82.0 (was v0.81.0) ([#59](https://github.com/solidping/python/issues/59)) ([c7b723e](https://github.com/solidping/python/commit/c7b723edb90a0fa0aabb709295f9c29fc3f3a2a9)):
+  * **heartbeats:** expect a job at the times of a cron expression (`schedule`, with its `cron` and `timezone`), say how late it may be (`graceSeconds`) and how long it may run (`maxRunSeconds`), and read what the check received and what it waits for (`heartbeat`). `previewSchedule` gives the next times of an expression before it is saved
+  * **incidents:** open, update and close incidents from the alerts of Alertmanager, Grafana or another tool (`receiveAlert`, with an integration of type `alerts`). Such an incident names its source (`alertSource`), and the incident list can keep only those of one source (`integrationUid`)
+  * **on-call:** give a schedule its hours (`activeHours`) and the schedule that answers outside them (`offHoursScheduleUid`), and preview a schedule before it is saved (`previewOncallScheduleDraft`). Outside the hours nobody may be on call: `nextActiveAt` then says when somebody is again, and a preview slot can have no user
+  * **status pages:** subscribe to chosen components of a page (`componentUids`), and change them later, for a webhook or Slack subscription (`updateStatusPageSubscriber`) or from the link in the emails of a subscriber (`getManagedStatusPageSubscription`, `updateManagedStatusPageSubscription`)
+  * **reports:** a report schedule gives its number of recipients (`recipientCount`) to every member, while a viewer no longer gets their addresses
 
 ## [0.19.0](https://github.com/solidping/python/compare/v0.18.0...v0.19.0) (2027-01-01)
 
