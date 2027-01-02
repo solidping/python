@@ -733,6 +733,41 @@ class AgentTokenList(Model):
     mcpUrl: str | None = None
 
 
+class AlertMessage(Model):
+    """One alert group of another tool. Every field is optional."""
+
+    _fields: ClassVar[tuple[str, ...]] = (
+        "status",
+        "groupKey",
+        "title",
+        "message",
+        "externalURL",
+        "commonLabels",
+        "commonAnnotations",
+        "alerts",
+    )
+
+    status: str | None = None
+    groupKey: str | None = None
+    title: str | None = None
+    message: str | None = None
+    externalURL: str | None = None
+    commonLabels: dict[str, Any] | None = None
+    commonAnnotations: dict[str, Any] | None = None
+    alerts: list[dict[str, Any]] | None = None
+
+
+class AlertReceipt(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("result", "incidentUid")
+    # Values known at generation time; any other is accepted.
+    _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
+        "result": ("opened", "updated", "resolved", "ignored")
+    }
+
+    result: str | None = None
+    incidentUid: str | None = None
+
+
 class AppSignInDecisionRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("requestId",)
 
@@ -1244,6 +1279,10 @@ class Check(Model):
         "slowAuto",
         "slowBaseline",
         "degradedEnabled",
+        "schedule",
+        "graceSeconds",
+        "maxRunSeconds",
+        "heartbeat",
         "quietIncidents",
         "inverted",
         "flapBackoffFactor",
@@ -1267,6 +1306,8 @@ class Check(Model):
         "regionalIssue": ("one", "RegionalIssue"),
         "discovery": ("one", "CheckDiscovery"),
         "slowBaseline": ("list", "SlowBaselineRegion"),
+        "schedule": ("one", "CheckSchedule"),
+        "heartbeat": ("one", "CheckHeartbeat"),
         "flapState": ("one", "CheckFlapState"),
         "scheduling": ("one", "CheckScheduling"),
     }
@@ -1390,6 +1431,10 @@ class Check(Model):
     slowAuto: bool | None = None
     slowBaseline: list[SlowBaselineRegion] | None = None
     degradedEnabled: bool | None = None
+    schedule: CheckSchedule | None = None
+    graceSeconds: int | None = None
+    maxRunSeconds: int | None = None
+    heartbeat: CheckHeartbeat | None = None
     quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
@@ -1665,6 +1710,17 @@ class CheckGroupTeamListResponse(Model):
     data: list[CheckGroupTeam] | None = None
 
 
+class CheckHeartbeat(Model):
+    """What a heartbeat received and what it waits for. Absent for every other type."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("expectedAt", "deadlineAt", "lastBeatAt", "runStartedAt")
+
+    expectedAt: str | None = None
+    deadlineAt: str | None = None
+    lastBeatAt: str | None = None
+    runStartedAt: str | None = None
+
+
 class CheckJobListResponse(Model):
     _fields: ClassVar[tuple[str, ...]] = ("data",)
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "CheckJobView")}
@@ -1786,6 +1842,10 @@ class CheckListItem(Model):
         "slowAuto",
         "slowBaseline",
         "degradedEnabled",
+        "schedule",
+        "graceSeconds",
+        "maxRunSeconds",
+        "heartbeat",
         "quietIncidents",
         "inverted",
         "flapBackoffFactor",
@@ -1809,6 +1869,8 @@ class CheckListItem(Model):
         "regionalIssue": ("one", "RegionalIssue"),
         "discovery": ("one", "CheckDiscovery"),
         "slowBaseline": ("list", "SlowBaselineRegion"),
+        "schedule": ("one", "CheckListItemSchedule"),
+        "heartbeat": ("one", "CheckHeartbeat"),
         "flapState": ("one", "CheckListItemFlapState"),
         "scheduling": ("one", "CheckScheduling"),
     }
@@ -1932,6 +1994,10 @@ class CheckListItem(Model):
     slowAuto: bool | None = None
     slowBaseline: list[SlowBaselineRegion] | None = None
     degradedEnabled: bool | None = None
+    schedule: CheckListItemSchedule | None = None
+    graceSeconds: int | None = None
+    maxRunSeconds: int | None = None
+    heartbeat: CheckHeartbeat | None = None
     quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
@@ -1971,6 +2037,13 @@ class CheckListItemLastStatusChange(Model):
     status: str | None = None
 
 
+class CheckListItemSchedule(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("cron", "timezone")
+
+    cron: str | None = None
+    timezone: str | None = None
+
+
 class CheckListResponse(Model):
     _fields: ClassVar[tuple[str, ...]] = ("data",)
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"data": ("list", "CheckListItem")}
@@ -1996,6 +2069,13 @@ class CheckRun(Model):
     startedAt: str | None = None
     steps: int | None = None
     progress: dict[str, Any] | None = None
+
+
+class CheckSchedule(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("cron", "timezone")
+
+    cron: str | None = None
+    timezone: str | None = None
 
 
 class CheckScheduleStats(Model):
@@ -2244,8 +2324,12 @@ class CheckVersionSnapshot(Model):
         "agentUid",
         "enabled",
         "period",
+        "schedule",
+        "graceSeconds",
+        "maxRunSeconds",
         "labels",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {"schedule": ("one", "CheckSchedule")}
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"placement": ("pinned", "auto")}
 
@@ -2263,6 +2347,9 @@ class CheckVersionSnapshot(Model):
     agentUid: str | None = None
     enabled: bool | None = None
     period: str | None = None
+    schedule: CheckSchedule | None = None
+    graceSeconds: int | None = None
+    maxRunSeconds: int | None = None
     labels: dict[str, str] | None = None
 
 
@@ -2425,6 +2512,7 @@ class CreateChannelRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "type",
         "name",
+        "slug",
         "enabled",
         "isDefault",
         "settings",
@@ -2434,6 +2522,7 @@ class CreateChannelRequest(Model):
 
     type: str | None = None
     name: str | None = None
+    slug: str | None = None
     enabled: bool | None = None
     isDefault: bool | None = None
     settings: dict[str, Any] | None = None
@@ -2469,6 +2558,9 @@ class CreateCheckFromTemplateRequest(Model):
         "slowThresholdMs",
         "slowAuto",
         "degradedEnabled",
+        "schedule",
+        "graceSeconds",
+        "maxRunSeconds",
         "quietIncidents",
         "inverted",
         "flapBackoffFactor",
@@ -2478,6 +2570,9 @@ class CreateCheckFromTemplateRequest(Model):
         "document",
         "hash",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "schedule": ("one", "CreateCheckFromTemplateRequestSchedule")
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "tracerouteOnFailure": ("inherit", "on", "off"),
@@ -2566,6 +2661,9 @@ class CreateCheckFromTemplateRequest(Model):
     slowThresholdMs: int | None = None
     slowAuto: bool | None = None
     degradedEnabled: bool | None = None
+    schedule: CreateCheckFromTemplateRequestSchedule | None = None
+    graceSeconds: int | None = None
+    maxRunSeconds: int | None = None
     quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
@@ -2574,6 +2672,13 @@ class CreateCheckFromTemplateRequest(Model):
     linked: bool | None = None
     document: Any | None = None
     hash: str | None = None
+
+
+class CreateCheckFromTemplateRequestSchedule(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("cron", "timezone")
+
+    cron: str | None = None
+    timezone: str | None = None
 
 
 class CreateCheckGroupRequest(Model):
@@ -2623,11 +2728,17 @@ class CreateCheckRequest(Model):
         "slowThresholdMs",
         "slowAuto",
         "degradedEnabled",
+        "schedule",
+        "graceSeconds",
+        "maxRunSeconds",
         "quietIncidents",
         "inverted",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "schedule": ("one", "CreateCheckRequestSchedule")
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "tracerouteOnFailure": ("inherit", "on", "off"),
@@ -2716,10 +2827,20 @@ class CreateCheckRequest(Model):
     slowThresholdMs: int | None = None
     slowAuto: bool | None = None
     degradedEnabled: bool | None = None
+    schedule: CreateCheckRequestSchedule | None = None
+    graceSeconds: int | None = None
+    maxRunSeconds: int | None = None
     quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
+
+
+class CreateCheckRequestSchedule(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("cron", "timezone")
+
+    cron: str | None = None
+    timezone: str | None = None
 
 
 class CreateDependencyRequest(Model):
@@ -2856,7 +2977,12 @@ class CreateOncallScheduleRequest(Model):
         "handoffWeekday",
         "startAt",
         "userUids",
+        "activeHours",
+        "offHoursScheduleUid",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "activeHours": ("list", "OncallActiveHoursRange")
+    }
 
     name: str | None = None
     description: str | None = None
@@ -2866,6 +2992,8 @@ class CreateOncallScheduleRequest(Model):
     handoffWeekday: int | None = None
     startAt: str | None = None
     userUids: list[str] | None = None
+    activeHours: list[OncallActiveHoursRange] | None = None
+    offHoursScheduleUid: str | None = None
 
 
 class CreateOrgRequest(Model):
@@ -2950,7 +3078,14 @@ class CreateSeverityRequest(Model):
 
 
 class CreateStatusPageEndpointSubscriberRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("channel", "url", "signingSecret", "scope", "incidentUid")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "channel",
+        "url",
+        "signingSecret",
+        "scope",
+        "incidentUid",
+        "componentUids",
+    )
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "channel": ("webhook", "slack"),
@@ -2962,6 +3097,7 @@ class CreateStatusPageEndpointSubscriberRequest(Model):
     signingSecret: str | None = None
     scope: str | None = None
     incidentUid: str | None = None
+    componentUids: list[str] | None = None
 
 
 class CreateStatusPageRequest(Model):
@@ -4764,6 +4900,9 @@ class IncidentDetail(Model):
         "checkSlug",
         "checkName",
         "source",
+        "alertSource",
+        "resolvedBy",
+        "resolutionType",
         "severity",
         "postmortem",
         "postmortemUpdatedAt",
@@ -4788,6 +4927,7 @@ class IncidentDetail(Model):
         "targets",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "alertSource": ("one", "IncidentDetailAlertSource"),
         "acknowledgedByActor": ("one", "IncidentDetailAcknowledgedByActor"),
         "titleI18n": ("one", "LocalizedText"),
         "check": ("one", "IncidentCheck"),
@@ -4808,6 +4948,9 @@ class IncidentDetail(Model):
     checkSlug: str | None = None
     checkName: str | None = None
     source: str | None = None
+    alertSource: IncidentDetailAlertSource | None = None
+    resolvedBy: str | None = None
+    resolutionType: str | None = None
     severity: str | None = None
     postmortem: str | None = None
     postmortemUpdatedAt: str | None = None
@@ -4842,6 +4985,16 @@ class IncidentDetailAcknowledgedByActor(Model):
     name: str | None = None
     via: str | None = None
     userUid: str | None = None
+
+
+class IncidentDetailAlertSource(Model):
+    """The alert source (integration of type `alerts`) that opened the incident, still named once deleted. Null when a check or a person opened it."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "slug", "name")
+
+    uid: str | None = None
+    slug: str | None = None
+    name: str | None = None
 
 
 class IncidentInsightsDuration(Model):
@@ -5756,6 +5909,14 @@ class MaintenanceWindowOccurrence(Model):
     endAt: str | None = None
 
 
+class ManagedStatusPageSubscription(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("email", "statusPageUid", "componentUids")
+
+    email: str | None = None
+    statusPageUid: str | None = None
+    componentUids: list[str] | None = None
+
+
 class MeResponse(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "user",
@@ -6247,6 +6408,7 @@ class MonitoringCoverageGap(Model):
             "schedule_gone",
             "schedule_empty",
             "schedule_not_started",
+            "schedule_off_hours",
             "integration_off",
             "severity_skips_people",
         )
@@ -6582,6 +6744,17 @@ class OnboardingStep(Model):
     done: bool | None = None
 
 
+class OncallActiveHoursRange(Model):
+    """A range of hours on the clock of the schedule's timezone. It belongs to the days it starts: one that ends at or before its start ends the next day, and one that ends at its start lasts 24 hours."""
+
+    _fields: ClassVar[tuple[str, ...]] = ("days", "from", "to")
+    _aliases: ClassVar[dict[str, str]] = {"from": "from_"}
+
+    days: list[int] | None = None
+    from_: str | None = None
+    to: str | None = None
+
+
 class OncallIcalFeedResponse(Model):
     _fields: ClassVar[tuple[str, ...]] = ("secret", "url")
 
@@ -6628,10 +6801,12 @@ class OncallPreviewResponse(Model):
 
 
 class OncallPreviewSlot(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("userUid", "from", "to")
+    _fields: ClassVar[tuple[str, ...]] = ("userUid", "scheduleUid", "overrideUid", "from", "to")
     _aliases: ClassVar[dict[str, str]] = {"from": "from_"}
 
     userUid: str | None = None
+    scheduleUid: str | None = None
+    overrideUid: str | None = None
     from_: str | None = None
     to: str | None = None
 
@@ -6649,10 +6824,16 @@ class OncallSchedule(Model):
         "icalEnabled",
         "userUids",
         "currentlyOnCall",
+        "activeHours",
+        "offHoursScheduleUid",
+        "nextActiveAt",
         "createdAt",
         "updatedAt",
     )
-    _nested: ClassVar[dict[str, tuple[str, str]]] = {"currentlyOnCall": ("one", "OncallUserRef")}
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "currentlyOnCall": ("one", "OncallUserRef"),
+        "activeHours": ("list", "OncallActiveHoursRange"),
+    }
 
     uid: str | None = None
     name: str | None = None
@@ -6665,6 +6846,9 @@ class OncallSchedule(Model):
     icalEnabled: bool | None = None
     userUids: list[str] | None = None
     currentlyOnCall: OncallUserRef | None = None
+    activeHours: list[OncallActiveHoursRange] | None = None
+    offHoursScheduleUid: str | None = None
+    nextActiveAt: str | None = None
     createdAt: str | None = None
     updatedAt: str | None = None
 
@@ -6677,11 +6861,12 @@ class OncallScheduleListResponse(Model):
 
 
 class OncallUserRef(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("uid", "name", "email")
+    _fields: ClassVar[tuple[str, ...]] = ("uid", "name", "email", "scheduleUid")
 
     uid: str | None = None
     name: str | None = None
     email: str | None = None
+    scheduleUid: str | None = None
 
 
 class OrgAgent(Model):
@@ -7168,6 +7353,37 @@ class PeriodIncidents(Model):
     longestSeconds: int | None = None
     averageSeconds: int | None = None
     totalDowntimeSeconds: int | None = None
+
+
+class PreviewOncallScheduleRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = (
+        "name",
+        "description",
+        "timezone",
+        "rotationType",
+        "handoffTime",
+        "handoffWeekday",
+        "startAt",
+        "userUids",
+        "activeHours",
+        "offHoursScheduleUid",
+        "uid",
+    )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "activeHours": ("list", "OncallActiveHoursRange")
+    }
+
+    name: str | None = None
+    description: str | None = None
+    timezone: str | None = None
+    rotationType: str | None = None
+    handoffTime: str | None = None
+    handoffWeekday: int | None = None
+    startAt: str | None = None
+    userUids: list[str] | None = None
+    activeHours: list[OncallActiveHoursRange] | None = None
+    offHoursScheduleUid: str | None = None
+    uid: str | None = None
 
 
 class PrivateRegion(Model):
@@ -7826,6 +8042,7 @@ class ReportSchedule(Model):
         "frequency",
         "timezone",
         "recipients",
+        "recipientCount",
         "checkUids",
         "checkGroupUids",
         "includeSlos",
@@ -7843,6 +8060,7 @@ class ReportSchedule(Model):
     frequency: str | None = None
     timezone: str | None = None
     recipients: list[str] | None = None
+    recipientCount: int | None = None
     checkUids: list[str] | None = None
     checkGroupUids: list[str] | None = None
     includeSlos: bool | None = None
@@ -8205,6 +8423,24 @@ class SaveAsTemplateRequest(Model):
     name: str | None = None
     slug: str | None = None
     description: str | None = None
+
+
+class SchedulePreview(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("occurrences", "shortestGapSeconds", "longestGapSeconds")
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "occurrences": ("list", "SchedulePreviewOccurrences")
+    }
+
+    occurrences: list[SchedulePreviewOccurrences] | None = None
+    shortestGapSeconds: int | None = None
+    longestGapSeconds: int | None = None
+
+
+class SchedulePreviewOccurrences(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("expectedAt", "deadlineAt")
+
+    expectedAt: str | None = None
+    deadlineAt: str | None = None
 
 
 class SchedulingLoadStats(Model):
@@ -8835,6 +9071,7 @@ class StatusPageEndpointSubscriber(Model):
         "disabled",
         "scope",
         "incidentUid",
+        "componentUids",
         "confirmed",
         "createdAt",
         "signingSecret",
@@ -8850,6 +9087,7 @@ class StatusPageEndpointSubscriber(Model):
     disabled: bool | None = None
     scope: str | None = None
     incidentUid: str | None = None
+    componentUids: list[str] | None = None
     confirmed: bool | None = None
     createdAt: str | None = None
     signingSecret: str | None = None
@@ -9028,7 +9266,13 @@ class StatusPageSettings(Model):
 
 
 class StatusPageSubscribeRequest(Model):
-    _fields: ClassVar[tuple[str, ...]] = ("email", "channel", "scope", "incidentUid")
+    _fields: ClassVar[tuple[str, ...]] = (
+        "email",
+        "channel",
+        "scope",
+        "incidentUid",
+        "componentUids",
+    )
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "channel": ("email",),
@@ -9039,6 +9283,7 @@ class StatusPageSubscribeRequest(Model):
     channel: str | None = None
     scope: str | None = None
     incidentUid: str | None = None
+    componentUids: list[str] | None = None
 
 
 class StatusPageSubscriber(Model):
@@ -9051,6 +9296,7 @@ class StatusPageSubscriber(Model):
         "disabled",
         "scope",
         "incidentUid",
+        "componentUids",
         "confirmed",
         "createdAt",
     )
@@ -9065,6 +9311,7 @@ class StatusPageSubscriber(Model):
     disabled: bool | None = None
     scope: str | None = None
     incidentUid: str | None = None
+    componentUids: list[str] | None = None
     confirmed: bool | None = None
     createdAt: str | None = None
 
@@ -9394,6 +9641,9 @@ class SystemWorker(Model):
         "agentUid",
         "runtime",
         "selfUpdated",
+        "upgradeIgnored",
+        "maxIdleSeconds",
+        "offlineAfterSeconds",
         "system",
     )
     _nested: ClassVar[dict[str, tuple[str, str]]] = {"description": ("one", "AgentDescription")}
@@ -9431,6 +9681,9 @@ class SystemWorker(Model):
     agentUid: str | None = None
     runtime: str | None = None
     selfUpdated: bool | None = None
+    upgradeIgnored: bool | None = None
+    maxIdleSeconds: int | None = None
+    offlineAfterSeconds: int | None = None
     system: dict[str, Any] | None = None
 
 
@@ -9861,11 +10114,17 @@ class UpdateCheckRequest(Model):
         "slowThresholdMs",
         "slowAuto",
         "degradedEnabled",
+        "schedule",
+        "graceSeconds",
+        "maxRunSeconds",
         "quietIncidents",
         "inverted",
         "flapBackoffFactor",
         "maxRecoveryMultiplier",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "schedule": ("one", "UpdateCheckRequestSchedule")
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "tracerouteOnFailure": ("inherit", "on", "off"),
@@ -9900,10 +10159,20 @@ class UpdateCheckRequest(Model):
     slowThresholdMs: int | None = None
     slowAuto: bool | None = None
     degradedEnabled: bool | None = None
+    schedule: UpdateCheckRequestSchedule | None = None
+    graceSeconds: int | None = None
+    maxRunSeconds: int | None = None
     quietIncidents: bool | None = None
     inverted: bool | None = None
     flapBackoffFactor: int | None = None
     maxRecoveryMultiplier: int | None = None
+
+
+class UpdateCheckRequestSchedule(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("cron", "timezone")
+
+    cron: str | None = None
+    timezone: str | None = None
 
 
 class UpdateDependencyRequest(Model):
@@ -10029,7 +10298,12 @@ class UpdateOncallScheduleRequest(Model):
         "handoffWeekday",
         "startAt",
         "userUids",
+        "activeHours",
+        "offHoursScheduleUid",
     )
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "activeHours": ("list", "OncallActiveHoursRange")
+    }
 
     name: str | None = None
     description: str | None = None
@@ -10039,6 +10313,8 @@ class UpdateOncallScheduleRequest(Model):
     handoffWeekday: int | None = None
     startAt: str | None = None
     userUids: list[str] | None = None
+    activeHours: list[OncallActiveHoursRange] | None = None
+    offHoursScheduleUid: str | None = None
 
 
 class UpdateOrgDomainRequest(Model):
@@ -10325,6 +10601,12 @@ class UpdateStatusUpdateRequest(Model):
     publishedAt: str | None = None
 
 
+class UpdateSubscriptionComponentsRequest(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("componentUids",)
+
+    componentUids: list[str] | None = None
+
+
 class UpdateSupportThreadRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = ("status", "subject")
     # Values known at generation time; any other is accepted.
@@ -10348,6 +10630,9 @@ class UpdateTeamRequest(Model):
 class UpsertCheckRequest(Model):
     _fields: ClassVar[tuple[str, ...]] = (
         "reminderIntervalSeconds",
+        "schedule",
+        "graceSeconds",
+        "maxRunSeconds",
         "quietIncidents",
         "inverted",
         "tracerouteOnFailure",
@@ -10367,7 +10652,10 @@ class UpsertCheckRequest(Model):
         "labels",
         "dependsOn",
     )
-    _nested: ClassVar[dict[str, tuple[str, str]]] = {"dependsOn": ("list", "ExportedDependency")}
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "schedule": ("one", "UpsertCheckRequestSchedule"),
+        "dependsOn": ("list", "ExportedDependency"),
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {
         "tracerouteOnFailure": ("inherit", "on", "off"),
@@ -10430,6 +10718,9 @@ class UpsertCheckRequest(Model):
     }
 
     reminderIntervalSeconds: int | None = None
+    schedule: UpsertCheckRequestSchedule | None = None
+    graceSeconds: int | None = None
+    maxRunSeconds: int | None = None
     quietIncidents: bool | None = None
     inverted: bool | None = None
     tracerouteOnFailure: str | None = None
@@ -10448,6 +10739,13 @@ class UpsertCheckRequest(Model):
     escalationPolicyUid: str | None = None
     labels: dict[str, str] | None = None
     dependsOn: list[ExportedDependency] | None = None
+
+
+class UpsertCheckRequestSchedule(Model):
+    _fields: ClassVar[tuple[str, ...]] = ("cron", "timezone")
+
+    cron: str | None = None
+    timezone: str | None = None
 
 
 class UsageResponse(Model):
@@ -10581,11 +10879,19 @@ class ValidateCheckRequest(Model):
         "failQuorum",
         "agentUid",
         "period",
+        "schedule",
+        "graceSeconds",
+        "maxRunSeconds",
+        "confirmationPeriodSeconds",
+        "recoveryPeriodSeconds",
         "enabled",
         "excludeCheckUid",
         "dependsOn",
     )
-    _nested: ClassVar[dict[str, tuple[str, str]]] = {"dependsOn": ("list", "ExportedDependency")}
+    _nested: ClassVar[dict[str, tuple[str, str]]] = {
+        "schedule": ("one", "CheckSchedule"),
+        "dependsOn": ("list", "ExportedDependency"),
+    }
     # Values known at generation time; any other is accepted.
     _known_values: ClassVar[dict[str, tuple[str, ...]]] = {"placement": ("pinned", "auto")}
 
@@ -10599,6 +10905,11 @@ class ValidateCheckRequest(Model):
     failQuorum: Any | None = None
     agentUid: str | None = None
     period: str | None = None
+    schedule: CheckSchedule | None = None
+    graceSeconds: int | None = None
+    maxRunSeconds: int | None = None
+    confirmationPeriodSeconds: int | None = None
+    recoveryPeriodSeconds: int | None = None
     enabled: bool | None = None
     excludeCheckUid: str | None = None
     dependsOn: list[ExportedDependency] | None = None
